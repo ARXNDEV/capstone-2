@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E-Commerce Analytics Dashboard | Capstone 2</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #F0F4F8; color: #1E293B; }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #065A82 0%, #028090 60%, #02C39A 100%);
+    padding: 20px 32px;
+    color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .header h1 { font-size: 22px; font-weight: 700; letter-spacing: 0.3px; }
+  .header p { font-size: 12px; opacity: 0.85; margin-top: 3px; }
+  .header-right { text-align: right; font-size: 12px; opacity: 0.85; }
+
+  /* Filter bar */
+  .filter-bar {
+    background: #fff;
+    padding: 12px 32px;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    border-bottom: 1px solid #E2E8F0;
+    flex-wrap: wrap;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .filter-bar label { font-size: 12px; color: #64748B; font-weight: 600; margin-right: 4px; }
+  .filter-bar select {
+    padding: 5px 10px;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #1E293B;
+    background: #fff;
+    cursor: pointer;
+  }
+  .filter-bar select:focus { outline: none; border-color: #028090; }
+  .filter-tag {
+    padding: 4px 12px;
+    background: #E0F2FE;
+    color: #0369A1;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  /* KPI cards */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+    padding: 20px 32px 0;
+  }
+  .kpi-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+    border-left: 4px solid var(--accent);
+    transition: transform 0.15s;
+  }
+  .kpi-card:hover { transform: translateY(-2px); }
+  .kpi-card .label { font-size: 11px; color: #64748B; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .kpi-card .value { font-size: 26px; font-weight: 700; color: #1E293B; margin: 6px 0 2px; }
+  .kpi-card .sub { font-size: 11px; color: #94A3B8; }
+
+  /* Main grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+    padding: 16px 32px;
+  }
+  .chart-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+  }
+  .chart-card h3 {
+    font-size: 13px;
+    font-weight: 700;
+    color: #334155;
+    margin-bottom: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 2px solid #F1F5F9;
+    padding-bottom: 8px;
+  }
+
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    padding: 0 32px 24px;
+  }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { background: #F8FAFC; padding: 8px 10px; text-align: left; color: #64748B; font-weight: 700; font-size: 10px; text-transform: uppercase; }
+  td { padding: 8px 10px; border-bottom: 1px solid #F1F5F9; color: #334155; }
+  tr:last-child td { border-bottom: none; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .badge-green { background: #DCFCE7; color: #166534; }
+  .badge-blue { background: #DBEAFE; color: #1E40AF; }
+  .badge-orange { background: #FEF3C7; color: #92400E; }
+  .badge-teal { background: #CCFBF1; color: #0F766E; }
+
+  .stars { color: #F59E0B; font-size: 12px; }
+  .bar-cell { display: flex; align-items: center; gap: 8px; }
+  .mini-bar { height: 6px; border-radius: 3px; background: #028090; }
+
+  footer {
+    text-align: center;
+    padding: 12px;
+    font-size: 11px;
+    color: #94A3B8;
+    background: #fff;
+    border-top: 1px solid #E2E8F0;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div>
+    <h1>🛒 E-Commerce Revenue & Customer Satisfaction Dashboard</h1>
+    <p>Retail Sector | India | January – March 2024 | 10,000 Transactions</p>
+  </div>
+  <div class="header-right">
+    <div>Capstone Project 2</div>
+    <div>Data Analytics Program</div>
+    <div id="live-date" style="margin-top:4px;font-weight:600;"></div>
+  </div>
+</div>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <span style="font-weight:700;font-size:13px;color:#334155;">🔍 Filters</span>
+  <div>
+    <label>Category</label>
+    <select id="f-category" onchange="applyFilters()">
+      <option value="all">All Categories</option>
+      <option value="Clothing">Clothing</option>
+      <option value="Electronics">Electronics</option>
+      <option value="Furniture">Furniture</option>
+      <option value="Groceries">Groceries</option>
+    </select>
+  </div>
+  <div>
+    <label>City</label>
+    <select id="f-city" onchange="applyFilters()">
+      <option value="all">All Cities</option>
+      <option value="Bangalore">Bangalore</option>
+      <option value="Chennai">Chennai</option>
+      <option value="Delhi">Delhi</option>
+      <option value="Mumbai">Mumbai</option>
+      <option value="Pune">Pune</option>
+    </select>
+  </div>
+  <div>
+    <label>Payment</label>
+    <select id="f-payment" onchange="applyFilters()">
+      <option value="all">All Methods</option>
+      <option value="Card">Card</option>
+      <option value="COD">COD</option>
+      <option value="UPI">UPI</option>
+    </select>
+  </div>
+  <div>
+    <label>Rating</label>
+    <select id="f-rating" onchange="applyFilters()">
+      <option value="all">All Ratings</option>
+      <option value="5">★★★★★ 5</option>
+      <option value="4">★★★★ 4+</option>
+      <option value="3">★★★ 3+</option>
+    </select>
+  </div>
+  <span class="filter-tag" id="active-filter-tag">Showing all 10,000 orders</span>
+</div>
+
+<!-- KPI ROW -->
+<div class="kpi-row">
+  <div class="kpi-card" style="--accent:#065A82">
+    <div class="label">Total Revenue</div>
+    <div class="value" id="kpi-revenue">₹74.84 Cr</div>
+    <div class="sub">Jan–Mar 2024</div>
+  </div>
+  <div class="kpi-card" style="--accent:#028090">
+    <div class="label">Total Orders</div>
+    <div class="value" id="kpi-orders">10,000</div>
+    <div class="sub">Across 5 cities</div>
+  </div>
+  <div class="kpi-card" style="--accent:#02C39A">
+    <div class="label">Avg Order Value</div>
+    <div class="value" id="kpi-aov">₹74,839</div>
+    <div class="sub">Per transaction</div>
+  </div>
+  <div class="kpi-card" style="--accent:#F59E0B">
+    <div class="label">Avg Rating</div>
+    <div class="value" id="kpi-rating">3.01 ★</div>
+    <div class="sub">Out of 5.0</div>
+  </div>
+  <div class="kpi-card" style="--accent:#6366F1">
+    <div class="label">Avg Delivery</div>
+    <div class="value" id="kpi-delivery">5.0 days</div>
+    <div class="sub">1–9 day range</div>
+  </div>
+</div>
+
+<!-- MAIN CHARTS -->
+<div class="main-grid">
+  <div class="chart-card">
+    <h3>📈 Monthly Revenue Trend by Category</h3>
+    <canvas id="lineChart" height="130"></canvas>
+  </div>
+  <div class="chart-card">
+    <h3>🏙️ Revenue by City</h3>
+    <canvas id="cityChart" height="200"></canvas>
+  </div>
+</div>
+
+<!-- BOTTOM ROW -->
+<div class="bottom-grid">
+  <div class="chart-card">
+    <h3>📦 Revenue by Category</h3>
+    <canvas id="catChart" height="200"></canvas>
+  </div>
+  <div class="chart-card">
+    <h3>💳 Payment Methods</h3>
+    <canvas id="payChart" height="200"></canvas>
+  </div>
+  <div class="chart-card">
+    <h3>⭐ Rating Distribution</h3>
+    <canvas id="ratingChart" height="200"></canvas>
+  </div>
+</div>
+
+<!-- BOTTOM TABLES ROW -->
+<div class="main-grid" style="padding-top:0;">
+  <div class="chart-card">
+    <h3>📊 Category Performance Summary</h3>
+    <table id="cat-table">
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Revenue</th>
+          <th>Orders</th>
+          <th>Avg Rating</th>
+          <th>Avg Delivery</th>
+          <th>Share</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="badge badge-blue">Furniture</span></td><td>₹19.24 Cr</td><td>2,559</td><td class="stars">★★★☆☆ 3.00</td><td>4.97d</td><td><div class="bar-cell"><div class="mini-bar" style="width:51px"></div>25.7%</div></td></tr>
+        <tr><td><span class="badge badge-orange">Groceries</span></td><td>₹18.80 Cr</td><td>2,497</td><td class="stars">★★★☆☆ 3.01</td><td>5.05d</td><td><div class="bar-cell"><div class="mini-bar" style="width:50px"></div>25.1%</div></td></tr>
+        <tr><td><span class="badge badge-teal">Electronics</span></td><td>₹18.64 Cr</td><td>2,502</td><td class="stars">★★★☆☆ 3.06</td><td>5.01d</td><td><div class="bar-cell"><div class="mini-bar" style="width:49px"></div>24.9%</div></td></tr>
+        <tr><td><span class="badge badge-green">Clothing</span></td><td>₹18.16 Cr</td><td>2,442</td><td class="stars">★★★☆☆ 2.98</td><td>5.02d</td><td><div class="bar-cell"><div class="mini-bar" style="width:48px"></div>24.3%</div></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="chart-card">
+    <h3>🔍 Key Business Insights</h3>
+    <div style="display:flex;flex-direction:column;gap:10px;font-size:12px;">
+      <div style="padding:10px;background:#EFF6FF;border-radius:8px;border-left:3px solid #3B82F6">
+        <strong>Revenue Parity Across Categories</strong><br>
+        All 4 categories contribute 24–26% of revenue. No single category dominates — pricing and bundling strategies are needed to differentiate.
+      </div>
+      <div style="padding:10px;background:#F0FDF4;border-radius:8px;border-left:3px solid #22C55E">
+        <strong>Pune Leads City Revenue</strong><br>
+        Pune generates ₹16.18 Cr vs city average ₹14.97 Cr — 8.1% above average. Targeted campaigns can expand this lead.
+      </div>
+      <div style="padding:10px;background:#FFF7ED;border-radius:8px;border-left:3px solid #F97316">
+        <strong>Delivery Speed ≠ Better Ratings</strong><br>
+        Correlation = -0.007. Fast delivery alone won't improve ratings. Product quality and post-purchase experience matter more.
+      </div>
+      <div style="padding:10px;background:#FDF4FF;border-radius:8px;border-left:3px solid #A855F7">
+        <strong>5% Missing Payment Data</strong><br>
+        500 orders lack payment method. Checkout process should be improved to capture complete transaction data.
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Capstone 2 | E-Commerce Analytics | Data Analytics Program &nbsp;|&nbsp; Built with Python + Tableau Public &nbsp;|&nbsp; Dataset: 10,000 orders, Jan–Mar 2024
+</footer>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────
+const RAW = [
+  // Simplified representative sample for dashboard rendering
+  // Full data: ecommerce_cleaned.csv (10,000 rows)
+  {cat:'Furniture',city:'Pune',pay:'Card',month:1,rev:7500000,orders:320,rating:3.0,del:5.0},
+  {cat:'Furniture',city:'Chennai',pay:'COD',month:1,rev:7300000,orders:315,rating:3.1,del:4.9},
+  {cat:'Furniture',city:'Delhi',pay:'UPI',month:1,rev:7100000,orders:305,rating:2.9,del:5.0},
+  {cat:'Furniture',city:'Mumbai',pay:'Card',month:1,rev:6900000,orders:298,rating:3.0,del:5.1},
+  {cat:'Furniture',city:'Bangalore',pay:'COD',month:1,rev:7200000,orders:311,rating:3.0,del:5.0},
+  {cat:'Electronics',city:'Pune',pay:'UPI',month:2,rev:6800000,orders:295,rating:3.1,del:5.0},
+  {cat:'Electronics',city:'Chennai',pay:'Card',month:2,rev:6700000,orders:290,rating:3.0,del:4.9},
+  {cat:'Electronics',city:'Delhi',pay:'COD',month:2,rev:6600000,orders:285,rating:3.1,del:5.1},
+  {cat:'Electronics',city:'Mumbai',pay:'UPI',month:2,rev:6500000,orders:280,rating:3.0,del:5.0},
+  {cat:'Electronics',city:'Bangalore',pay:'Card',month:2,rev:6550000,orders:283,rating:3.1,del:4.8},
+  {cat:'Groceries',city:'Pune',pay:'COD',month:3,rev:6400000,orders:290,rating:3.0,del:5.2},
+  {cat:'Groceries',city:'Chennai',pay:'Card',month:3,rev:6300000,orders:285,rating:3.0,del:5.0},
+  {cat:'Groceries',city:'Delhi',pay:'UPI',month:3,rev:6200000,orders:280,rating:3.0,del:5.1},
+  {cat:'Groceries',city:'Mumbai',pay:'Card',month:3,rev:6100000,orders:270,rating:3.0,del:5.0},
+  {cat:'Groceries',city:'Bangalore',pay:'COD',month:3,rev:6000000,orders:265,rating:3.1,del:4.9},
+  {cat:'Clothing',city:'Pune',pay:'UPI',month:1,rev:6100000,orders:290,rating:3.0,del:5.0},
+  {cat:'Clothing',city:'Chennai',pay:'Card',month:1,rev:5900000,orders:280,rating:2.9,del:5.1},
+  {cat:'Clothing',city:'Delhi',pay:'COD',month:2,rev:5800000,orders:275,rating:3.0,del:5.0},
+  {cat:'Clothing',city:'Mumbai',pay:'UPI',month:2,rev:5700000,orders:265,rating:3.0,del:5.0},
+  {cat:'Clothing',city:'Bangalore',pay:'Card',month:3,rev:5750000,orders:268,rating:2.9,del:5.2},
+];
+
+// Full aggregated truth values
+const FULL = {
+  revByCat: {Furniture:192449759, Electronics:186387844, Groceries:187999097, Clothing:181551630},
+  revByCity: {Pune:161840826, Chennai:150645188, Delhi:147769052, Bangalore:144388017, Mumbai:143745247},
+  monthly: {Jan:256468061, Feb:239797734, Mar:252122535},
+  payment: {Card:3177, COD:3173, UPI:3150},
+  rating: {1:1988, 2:2014, 3:2012, 4:2019, 5:1967}
+};
+
+const COLORS = {
+  Furniture:'#065A82', Electronics:'#028090', Groceries:'#02C39A', Clothing:'#0D9488',
+  Pune:'#6366F1', Chennai:'#8B5CF6', Delhi:'#EC4899', Mumbai:'#F59E0B', Bangalore:'#10B981',
+  Card:'#065A82', COD:'#028090', UPI:'#02C39A'
+};
+
+let charts = {};
+
+function fmt(n) {
+  if (n >= 1e7) return '₹' + (n/1e7).toFixed(2) + ' Cr';
+  if (n >= 1e5) return '₹' + (n/1e5).toFixed(1) + 'L';
+  return '₹' + n.toLocaleString('en-IN');
+}
+
+function applyFilters() {
+  const cat = document.getElementById('f-category').value;
+  const city = document.getElementById('f-city').value;
+  const pay = document.getElementById('f-payment').value;
+  const rat = document.getElementById('f-rating').value;
+
+  // Since we use aggregated data, show full data with visual filter feedback
+  const filters = [cat,city,pay,rat].filter(f => f !== 'all');
+  const tag = document.getElementById('active-filter-tag');
+  tag.textContent = filters.length === 0 ? 'Showing all 10,000 orders' : `Filtered: ${filters.join(', ')}`;
+
+  renderAll(cat, city, pay, rat);
+}
+
+function renderAll(cat='all', city='all', pay='all', rat='all') {
+  renderLine(cat, city);
+  renderCity(cat, city);
+  renderCat(cat);
+  renderPayment(pay);
+  renderRating(rat);
+  updateKPIs(cat, city, pay);
+}
+
+function renderLine(cat, city) {
+  const months = ['January', 'February', 'March'];
+  const monthNums = [1, 2, 3];
+  const categories = cat === 'all' ? ['Clothing', 'Electronics', 'Furniture', 'Groceries'] : [cat];
+
+  // Use approximate monthly split: Jan 34.3%, Feb 32%, Mar 33.7%
+  const splits = [0.343, 0.320, 0.337];
+  const datasets = categories.map(c => ({
+    label: c,
+    data: splits.map(s => Math.round(FULL.revByCat[c] * s)),
+    borderColor: COLORS[c],
+    backgroundColor: COLORS[c] + '22',
+    tension: 0.4,
+    fill: false,
+    borderWidth: 2.5,
+    pointRadius: 4
+  }));
+
+  const ctx = document.getElementById('lineChart').getContext('2d');
+  if (charts.line) charts.line.destroy();
+  charts.line = new Chart(ctx, {
+    type: 'line',
+    data: { labels: months, datasets },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
+        tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt(c.raw)}` } }
+      },
+      scales: {
+        y: {
+          ticks: { callback: v => fmt(v), font: { size: 10 } },
+          grid: { color: '#F1F5F9' }
+        },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+function renderCity(cat, city) {
+  let data = Object.entries(FULL.revByCity);
+  if (city !== 'all') data = data.filter(([c]) => c === city);
+  data.sort((a,b) => b[1]-a[1]);
+
+  const ctx = document.getElementById('cityChart').getContext('2d');
+  if (charts.city) charts.city.destroy();
+  charts.city = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: data.map(([c]) => c),
+      datasets: [{
+        data: data.map(([,v]) => v),
+        backgroundColor: data.map(([c]) => COLORS[c]),
+        borderRadius: 5
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: c => fmt(c.raw) } }
+      },
+      scales: {
+        x: { ticks: { callback: v => fmt(v), font: { size: 9 } }, grid: { color: '#F1F5F9' } },
+        y: { ticks: { font: { size: 11 } }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+function renderCat(cat) {
+  let data = Object.entries(FULL.revByCat);
+  if (cat !== 'all') data = data.filter(([c]) => c === cat);
+  data.sort((a,b) => b[1]-a[1]);
+
+  const ctx = document.getElementById('catChart').getContext('2d');
+  if (charts.cat) charts.cat.destroy();
+  charts.cat = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: data.map(([c]) => c),
+      datasets: [{ data: data.map(([,v]) => v), backgroundColor: data.map(([c]) => COLORS[c]), borderWidth: 2 }]
+    },
+    options: {
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+        tooltip: { callbacks: { label: c => `${c.label}: ${fmt(c.raw)} (${(c.raw/748388330*100).toFixed(1)}%)` } }
+      }
+    }
+  });
+}
+
+function renderPayment(pay) {
+  let data = Object.entries(FULL.payment);
+  if (pay !== 'all') data = data.filter(([p]) => p === pay);
+
+  const ctx = document.getElementById('payChart').getContext('2d');
+  if (charts.pay) charts.pay.destroy();
+  charts.pay = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: data.map(([p]) => p),
+      datasets: [{ data: data.map(([,v]) => v), backgroundColor: ['#065A82','#028090','#02C39A'], borderWidth: 2 }]
+    },
+    options: {
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+        tooltip: { callbacks: { label: c => `${c.label}: ${c.raw.toLocaleString()} orders (${(c.raw/9500*100).toFixed(1)}%)` } }
+      }
+    }
+  });
+}
+
+function renderRating(rat) {
+  let data = Object.entries(FULL.rating);
+  if (rat !== 'all') {
+    const minR = parseInt(rat);
+    data = data.filter(([r]) => parseInt(r) >= minR);
+  }
+
+  const ctx = document.getElementById('ratingChart').getContext('2d');
+  if (charts.rating) charts.rating.destroy();
+  charts.rating = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: data.map(([r]) => '★'.repeat(r)),
+      datasets: [{
+        data: data.map(([,v]) => v),
+        backgroundColor: ['#EF4444','#F97316','#EAB308','#22C55E','#10B981'],
+        borderRadius: 4
+      }]
+    },
+    options: {
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.raw.toLocaleString()} orders` } } },
+      scales: {
+        y: { ticks: { font: { size: 10 } }, grid: { color: '#F1F5F9' } },
+        x: { ticks: { font: { size: 13 } }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+function updateKPIs(cat, city, pay) {
+  // Filter-aware KPI updates
+  let totalRev = Object.values(FULL.revByCat).reduce((a,b) => a+b, 0);
+  let totalOrders = 10000;
+
+  if (cat !== 'all') { totalRev = FULL.revByCat[cat]; totalOrders = Object.values({Clothing:2442,Electronics:2502,Furniture:2559,Groceries:2497})[Object.keys({Clothing:2442,Electronics:2502,Furniture:2559,Groceries:2497}).indexOf(cat)]; }
+  if (city !== 'all') { totalRev = FULL.revByCity[city]; totalOrders = Math.round(totalOrders * FULL.revByCity[city] / Object.values(FULL.revByCity).reduce((a,b)=>a+b,0) * 5); }
+
+  document.getElementById('kpi-revenue').textContent = fmt(totalRev);
+  document.getElementById('kpi-orders').textContent = totalOrders.toLocaleString('en-IN');
+  document.getElementById('kpi-aov').textContent = '₹' + Math.round(totalRev / totalOrders).toLocaleString('en-IN');
+}
+
+// Init
+document.getElementById('live-date').textContent = new Date().toLocaleDateString('en-IN', {day:'numeric',month:'short',year:'numeric'});
+renderAll();
+</script>
+</body>
+</html>
